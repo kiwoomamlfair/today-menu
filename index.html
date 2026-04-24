@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<!--
+  오늘 뭐 먹지? · AI PT 쌤 🤖💪
+  귀여운 AI 로봇이 컨디션에 맞는 한 끼를 골라주고,
+  칼로리·단백질·트레이너 코멘트·운동 소모 시간·네이버 지도 맛집까지 한 번에 알려줘요.
+  하단 MENUS 배열만 수정하면 당신만의 메뉴판이 됩니다.
+-->
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>오늘 뭐 먹지? · AI PT쌤</title>
+<meta name="theme-color" content="#7c3aed" />
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" />
+<style>
+  :root { --ink:#0f172a; --ink-2:#475569; --mute:#94a3b8; --line:#e2e8f0; --violet:#7c3aed; --fuchsia:#d946ef; }
+  html, body { font-family: 'Pretendard Variable', -apple-system, BlinkMacSystemFont, sans-serif; color: var(--ink); -webkit-tap-highlight-color: transparent; }
+
+  /* 애니메이션 */
+  @keyframes fadeInUp { from { opacity:0; transform:translateY(12px);} to {opacity:1; transform:translateY(0);} }
+  @keyframes float    { 0%,100%{transform:translateY(0) rotate(0);} 50%{transform:translateY(-8px) rotate(-1.2deg);} }
+  @keyframes blink    { 0%,92%,100%{transform:scaleY(1);} 95%{transform:scaleY(.1);} }
+  @keyframes glow     { 0%,100%{opacity:.35;transform:scale(1);} 50%{opacity:.8;transform:scale(1.25);} }
+  @keyframes think    { 0%,100%{transform:rotate(-4deg);} 50%{transform:rotate(4deg);} }
+  @keyframes bob      { 0%,100%{transform:translateY(0);} 50%{transform:translateY(-3px);} }
+  @keyframes bubbleIn { 0%{opacity:0;transform:translateY(6px) scale(.96);} 100%{opacity:1;transform:translateY(0) scale(1);} }
+  @keyframes pop      { 0%{transform:scale(.6);opacity:0;} 60%{transform:scale(1.08);opacity:1;} 100%{transform:scale(1);} }
+  @keyframes orbit    { to {transform:rotate(360deg);} }
+  @keyframes sparkle  { 0%,100%{opacity:0;transform:scale(.6);} 50%{opacity:1;transform:scale(1);} }
+  @keyframes grow     { from {width:0;} }
+  @keyframes shimmer  { 0%{background-position:-200% 0;} 100%{background-position:200% 0;} }
+  .fade-in-up { animation: fadeInUp .5s ease-out both; }
+  .bubble-in  { animation: bubbleIn .35s ease-out both; }
+  .pop        { animation: pop .45s cubic-bezier(.22,1.2,.36,1) both; }
+  .bar-grow   { animation: grow .8s cubic-bezier(.22,1.2,.36,1) both; }
+
+  /* 로봇 */
+  .robot { animation: float 3.6s ease-in-out infinite; transform-origin: center; transition: transform .3s ease; }
+  .robot .eye { transform-origin: center; animation: blink 5s infinite; }
+  .robot .antenna-glow { transform-origin: center; animation: glow 1.8s ease-in-out infinite; }
+  .robot.is-thinking { animation: think 1.1s ease-in-out infinite; }
+  .robot.is-thinking .eye { animation: bob .6s ease-in-out infinite; }
+  .robot.is-happy .eye { transform: scaleY(.2); }
+
+  /* 말풍선 */
+  .bubble { position: relative; background: white; border: 1px solid var(--line); box-shadow: 0 10px 30px -12px rgba(15,23,42,.2); }
+  .bubble::after { content:""; position:absolute; bottom:-9px; left:50%; transform:translateX(-50%) rotate(45deg); width:14px; height:14px; background:white; border-right:1px solid var(--line); border-bottom:1px solid var(--line); }
+  .typing span { display:inline-block; width:6px; height:6px; background:var(--ink-2); border-radius:50%; margin:0 1.5px; opacity:.35; animation: bob 1s infinite; }
+  .typing span:nth-child(2){animation-delay:.15s;} .typing span:nth-child(3){animation-delay:.30s;}
+
+  /* AI 배지 */
+  .ai-badge { background: linear-gradient(90deg,#f5f3ff,#fae8ff); border: 1px solid rgba(124,58,237,.2); }
+
+  /* 결과 카드 */
+  .card-glow { position: relative; background:white; border:1px solid var(--line); box-shadow: 0 30px 60px -20px rgba(124,58,237,.25), 0 0 0 1px rgba(124,58,237,.04); }
+  .card-glow::before { content:""; position:absolute; inset:-1px; border-radius:inherit; padding:1px; background: linear-gradient(135deg, rgba(124,58,237,.5), rgba(217,70,239,.5), rgba(56,189,248,.3)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; opacity:.6; pointer-events:none; }
+
+  /* 버튼 */
+  .btn-grad { background: linear-gradient(135deg,#7c3aed 0%, #d946ef 100%); color:white; box-shadow: 0 10px 24px -6px rgba(124,58,237,.45); }
+  .btn-grad:hover { background: linear-gradient(135deg,#6d28d9 0%, #c026d3 100%); }
+
+  /* 컨디션 칩 */
+  .chip { display:inline-flex; align-items:center; gap:.3rem; padding:.5rem .85rem; border-radius:999px; font-size:13px; font-weight:600; background:white; border:1px solid var(--line); color:var(--ink-2); white-space:nowrap; transition: all .2s ease; }
+  .chip:hover { border-color:#c4b5fd; color:var(--ink); }
+  .chip.active { background: linear-gradient(135deg,#7c3aed,#d946ef); color:white; border-color: transparent; box-shadow: 0 6px 16px -4px rgba(124,58,237,.5); }
+  .no-scrollbar::-webkit-scrollbar { display:none; } .no-scrollbar { scrollbar-width:none; }
+
+  /* 칼로리 메터 */
+  .cal-bar { position: relative; height: 8px; border-radius: 999px; background: #f1f5f9; overflow: hidden; }
+  .cal-fill { height:100%; border-radius: 999px; background: linear-gradient(90deg,#10b981 0%, #f59e0b 55%, #ef4444 100%); }
+
+  /* 트레이너 verdict 톤 */
+  .verdict-great { background: linear-gradient(135deg,#faf5ff,#fdf2f8); border:1px solid #e9d5ff; color:#6d28d9; }
+  .verdict-good  { background:#f0fdf4; border:1px solid #bbf7d0; color:#047857; }
+  .verdict-ok    { background:#f8fafc; border:1px solid #e2e8f0; color:#334155; }
+  .verdict-warn  { background:#fffbeb; border:1px solid #fde68a; color:#b45309; }
+
+  /* 운동 카드 */
+  .burn { background:#f8fafc; border:1px solid #eef2f7; border-radius:14px; padding:12px 8px; text-align:center; transition: transform .2s ease; }
+  .burn:hover { transform: translateY(-2px); border-color:#ddd6fe; }
+
+  /* 궤도 점 / 스파클 */
+  .orbit-wrap { position:absolute; inset:0; pointer-events:none; animation: orbit 3.5s linear infinite; }
+  .orbit-dot { position:absolute; width:6px; height:6px; border-radius:50%; background: var(--violet); }
+  .sparkle { position:absolute; pointer-events:none; font-size:16px; animation: sparkle 1.6s ease-in-out infinite; }
+
+  /* 배경 블롭 */
+  .blob { position:fixed; border-radius:50%; filter:blur(70px); opacity:.55; pointer-events:none; z-index:-1; }
+</style>
+</head>
+<body class="min-h-screen bg-gradient-to-b from-slate-50 via-white to-violet-50/40 antialiased">
+
+  <div class="blob bg-violet-300/40"  style="width:340px;height:340px;top:-80px;left:-80px;"></div>
+  <div class="blob bg-fuchsia-300/30" style="width:300px;height:300px;top:40%;right:-100px;"></div>
+  <div class="blob bg-sky-200/40"     style="width:260px;height:260px;bottom:-80px;left:20%;"></div>
+
+  <main class="max-w-md mx-auto min-h-screen px-5 py-8 flex flex-col">
+
+    <!-- ============ 헤더 ============ -->
+    <header class="fade-in-up flex items-center justify-between mb-6">
+      <div class="ai-badge inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold text-violet-700">
+        <span class="relative flex h-2 w-2">
+          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-violet-400 opacity-75"></span>
+          <span class="relative inline-flex rounded-full h-2 w-2 bg-violet-500"></span>
+        </span>
+        <span>AI MEAL COACH</span>
+      </div>
+      <div class="text-[11px] text-slate-400 font-medium"><span id="pickCount">0</span> picks today</div>
+    </header>
+
+    <h1 class="fade-in-up text-3xl md:text-4xl font-extrabold tracking-tight leading-tight">오늘 뭐 먹지?</h1>
+    <p class="fade-in-up mt-1.5 text-sm text-slate-500">AI 피티쌤이 컨디션에 맞는 한 끼를 골라드려요 💪</p>
+
+    <!-- ============ 컨디션 칩 ============ -->
+    <div class="fade-in-up mt-5">
+      <p class="text-[11px] font-bold tracking-[0.15em] text-slate-400 mb-2">오늘의 컨디션</p>
+      <div id="conditionChips" class="flex gap-2 overflow-x-auto pb-2 -mx-5 px-5 no-scrollbar"></div>
+    </div>
+
+    <!-- ============ 로봇 + 말풍선 ============ -->
+    <section class="fade-in-up mt-5 flex flex-col items-center">
+      <div id="bubble" class="bubble bubble-in rounded-2xl px-4 py-2.5 max-w-[260px] text-center text-sm font-medium mb-4">
+        <span id="bubbleText">안녕! 오늘은 뭐 먹고 싶어? 🍽️</span>
+      </div>
+
+      <div class="relative">
+        <div id="orbitWrap" class="orbit-wrap hidden" style="width:170px;height:170px;top:-5px;left:50%;transform:translateX(-50%);">
+          <div class="orbit-dot" style="top:0;left:50%;transform:translateX(-50%);"></div>
+          <div class="orbit-dot" style="top:50%;right:0;transform:translateY(-50%);background:var(--fuchsia);"></div>
+          <div class="orbit-dot" style="bottom:0;left:50%;transform:translateX(-50%);background:#38bdf8;"></div>
+        </div>
+
+        <svg id="robot" class="robot w-32 h-36" viewBox="0 0 120 140" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="60" cy="10" r="10" fill="#a78bfa" class="antenna-glow"/>
+          <line x1="60" y1="18" x2="60" y2="10" stroke="#7c3aed" stroke-width="2.5" stroke-linecap="round"/>
+          <circle cx="60" cy="8" r="4" fill="#7c3aed"/>
+          <ellipse cx="60" cy="132" rx="32" ry="4" fill="#0f172a" opacity=".08"/>
+          <rect x="16" y="22" width="88" height="78" rx="24" fill="white" stroke="#e2e8f0" stroke-width="2"/>
+          <rect x="26" y="38" width="68" height="44" rx="16" fill="#f8fafc"/>
+          <g>
+            <ellipse class="eye" cx="44" cy="60" rx="5.5" ry="6" fill="#0f172a"/>
+            <circle cx="46" cy="58" r="1.8" fill="white"/>
+            <ellipse class="eye" cx="76" cy="60" rx="5.5" ry="6" fill="#0f172a"/>
+            <circle cx="78" cy="58" r="1.8" fill="white"/>
+          </g>
+          <circle cx="32" cy="74" r="4" fill="#fda4af" opacity=".75"/>
+          <circle cx="88" cy="74" r="4" fill="#fda4af" opacity=".75"/>
+          <path id="mouth" d="M 50 86 Q 60 92 70 86" stroke="#0f172a" fill="none" stroke-width="2.8" stroke-linecap="round"/>
+          <rect x="52" y="100" width="16" height="6" fill="#cbd5e1"/>
+          <rect x="32" y="104" width="56" height="28" rx="14" fill="white" stroke="#e2e8f0" stroke-width="2"/>
+          <circle cx="60" cy="118" r="4" fill="url(#bodyGrad)"/>
+          <circle cx="60" cy="118" r="7" fill="none" stroke="#a78bfa" stroke-width="1" opacity=".4"/>
+          <!-- 작은 덤벨 (피티쌤 느낌) -->
+          <g transform="translate(14,118)">
+            <rect x="0" y="-1" width="10" height="2" fill="#475569"/>
+            <rect x="-2" y="-4" width="3" height="8" rx="1" fill="#334155"/>
+            <rect x="9" y="-4" width="3" height="8" rx="1" fill="#334155"/>
+          </g>
+          <defs>
+            <linearGradient id="bodyGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#7c3aed"/><stop offset="100%" stop-color="#d946ef"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+    </section>
+
+    <!-- ============ 결과 카드 ============ -->
+    <section id="resultSection" class="hidden mt-7 relative">
+      <span class="sparkle" style="top:-6px;left:10px;animation-delay:0s;">✨</span>
+      <span class="sparkle" style="top:12px;right:8px;animation-delay:.4s;">✨</span>
+      <span class="sparkle" style="bottom:25%;left:-6px;animation-delay:.8s;">⭐</span>
+
+      <div class="card-glow rounded-3xl p-6">
+        <div class="flex items-center justify-between mb-4">
+          <span class="inline-flex items-center gap-1 text-[10px] font-bold tracking-[0.2em] text-violet-600"><span>✦</span><span>AI RECOMMENDATION</span></span>
+          <span class="text-[10px] font-semibold text-slate-400">#<span id="menuNo">01</span></span>
+        </div>
+
+        <div class="flex items-center gap-4">
+          <div id="resultEmoji" class="pop text-6xl leading-none shrink-0">🍜</div>
+          <div class="flex-1 min-w-0">
+            <h2 id="resultName" class="text-2xl font-extrabold tracking-tight truncate">라멘</h2>
+            <p id="resultNameEn" class="text-xs text-slate-400 font-medium mt-0.5">Ramen</p>
+            <div id="resultTags" class="mt-2 flex flex-wrap gap-1"></div>
+          </div>
+        </div>
+
+        <p id="resultDesc" class="mt-4 text-sm text-slate-600 leading-relaxed">따끈한 국물이 마음까지 녹여주는 한 그릇</p>
+
+        <!-- 🔥 칼로리 & 단백질 -->
+        <div class="mt-5 p-4 rounded-2xl bg-slate-50/70 border border-slate-100">
+          <div class="flex items-end justify-between">
+            <div>
+              <p class="text-[11px] font-bold tracking-[0.15em] text-slate-400">ENERGY</p>
+              <p class="mt-0.5"><span id="resultCal" class="text-2xl font-extrabold tabular-nums">550</span><span class="text-xs font-semibold text-slate-500 ml-1">kcal</span></p>
+            </div>
+            <div class="text-right">
+              <p class="text-[11px] font-bold tracking-[0.15em] text-slate-400">PROTEIN</p>
+              <p class="mt-0.5"><span id="resultProtein" class="text-2xl font-extrabold tabular-nums text-violet-600">22</span><span class="text-xs font-semibold text-slate-500 ml-1">g</span></p>
+            </div>
+          </div>
+          <div class="cal-bar mt-3"><div id="calFill" class="cal-fill bar-grow" style="width:45%;"></div></div>
+          <div class="flex justify-between mt-1.5 text-[10px] text-slate-400 font-semibold">
+            <span>가벼움</span><span>적당</span><span>든든</span><span>푸짐</span>
+          </div>
+        </div>
+
+        <!-- 🧑‍🏫 트레이너 코멘트 -->
+        <div id="verdict" class="verdict-great mt-4 flex items-start gap-3 p-3.5 rounded-2xl text-sm">
+          <span id="verdictIcon" class="text-xl leading-none">🔥</span>
+          <p id="verdictText" class="font-semibold leading-relaxed">오늘 컨디션에 딱 맞는 메뉴예요!</p>
+        </div>
+
+        <!-- 💪 운동 소모 시간 -->
+        <div class="mt-5">
+          <div class="flex items-center justify-between mb-2.5">
+            <p class="text-[11px] font-bold tracking-[0.15em] text-slate-400">BURN THIS MEAL</p>
+            <p class="text-[11px] text-slate-400">기준 70kg</p>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div class="burn">
+              <div class="text-xl">🏋️</div>
+              <p class="text-[11px] text-slate-500 font-semibold mt-1">웨이트</p>
+              <p id="burnWeight" class="text-base font-extrabold text-slate-900 mt-0.5">94분</p>
+            </div>
+            <div class="burn">
+              <div class="text-xl">🏃</div>
+              <p class="text-[11px] text-slate-500 font-semibold mt-1">러닝</p>
+              <p id="burnRun" class="text-base font-extrabold text-slate-900 mt-0.5">51분</p>
+            </div>
+            <div class="burn">
+              <div class="text-xl">🚶</div>
+              <p class="text-[11px] text-slate-500 font-semibold mt-1">걷기</p>
+              <p id="burnWalk" class="text-base font-extrabold text-slate-900 mt-0.5">2시간 12분</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 📍 네이버 지도 -->
+        <a id="mapBtn" href="#" target="_blank" rel="noopener" class="mt-5 flex items-center gap-3 p-3.5 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200/70 transition-all duration-200 active:scale-[.98] group">
+          <div class="w-10 h-10 rounded-xl bg-[#03c75a] flex items-center justify-center text-white font-extrabold text-sm shrink-0 shadow-sm shadow-emerald-500/30">N</div>
+          <div class="flex-1 min-w-0">
+            <p class="text-[11px] text-slate-500 font-medium">네이버 지도에서 주변 맛집 보기</p>
+            <p class="text-sm font-bold text-slate-900 truncate">"<span id="mapQuery">라멘</span>" 근처에서 찾기</p>
+          </div>
+          <span class="text-slate-400 group-hover:text-violet-600 group-hover:translate-x-1 transition-transform">→</span>
+        </a>
+      </div>
+    </section>
+
+    <div class="flex-1"></div>
+
+    <!-- ============ CTA ============ -->
+    <section class="mt-7 space-y-3">
+      <button id="pickBtn" class="btn-grad w-full h-14 rounded-2xl font-bold text-base hover:scale-[1.01] active:scale-95 transition-all duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-violet-300 disabled:opacity-70 disabled:cursor-not-allowed">
+        <span id="pickBtnText" class="flex items-center justify-center gap-2"><span>✨</span><span>추천받기</span></span>
+      </button>
+      <div id="actions" class="hidden grid grid-cols-2 gap-2.5">
+        <button id="againBtn" class="h-12 rounded-2xl bg-white border border-slate-200 text-slate-700 font-semibold hover:bg-slate-50 active:scale-95 transition-all duration-200 shadow-sm">🔄 다시</button>
+        <button id="shareBtn" class="h-12 rounded-2xl bg-slate-900 text-white font-semibold hover:bg-slate-800 active:scale-95 transition-all duration-200 shadow-sm">💌 공유</button>
+      </div>
+    </section>
+
+    <footer class="mt-6 text-center text-[11px] text-slate-400 font-medium">Powered by 🤖 · made with 💜</footer>
+  </main>
+
+  <div id="toast" class="fixed left-1/2 -translate-x-1/2 bottom-8 px-5 py-3 rounded-full bg-slate-900 text-white text-sm font-medium shadow-xl opacity-0 pointer-events-none transition-all duration-300 translate-y-2">복사되었어요 ✨</div>
+
+  <script>
+    // 🍱 메뉴 (cal: kcal, protein: g, best: 어울리는 컨디션 키)
+    const MENUS = [
+      { name:"김치찌개",   en:"Kimchi Stew",     emoji:"🍲", tags:["든든함","한식"],   cal:450, protein:25, best:["comfort","spicy"],       desc:"얼큰한 국물로 속까지 든든해지는 국민 메뉴예요." },
+      { name:"된장찌개",   en:"Doenjang Stew",   emoji:"🥘", tags:["담백함","한식"],   cal:400, protein:20, best:["comfort","light"],       desc:"구수한 향이 매력적인, 마음 편한 한 그릇이에요." },
+      { name:"비빔밥",     en:"Bibimbap",        emoji:"🍚", tags:["건강함","한식"],   cal:560, protein:18, best:["recovery","light"],      desc:"오색 나물과 고추장의 클래식한 조화, 이게 바로 K-푸드!" },
+      { name:"삼겹살",     en:"Samgyeopsal",     emoji:"🥓", tags:["푸짐함","한식"],   cal:900, protein:35, best:["party","recovery"],      desc:"치직- 소리만 들어도 행복해지는 국민 회식 메뉴죠." },
+      { name:"후라이드치킨",en:"Fried Chicken",   emoji:"🍗", tags:["간편함","치맥"],   cal:750, protein:40, best:["party","energy"],        desc:"오늘 하루를 버텨준 나에게 주는 바삭한 선물 🍺" },
+      { name:"피자",       en:"Pizza",           emoji:"🍕", tags:["든든함","양식"],   cal:650, protein:22, best:["party","energy"],        desc:"한 조각이면 충분, 근데 결국 세 조각은 먹게 되죠." },
+      { name:"수제버거",   en:"Handmade Burger", emoji:"🍔", tags:["간편함","양식"],   cal:700, protein:28, best:["energy"],                desc:"한 입 가득 행복, 빠르게 해결하고 싶은 날에." },
+      { name:"파스타",     en:"Pasta",           emoji:"🍝", tags:["감성","양식"],     cal:780, protein:20, best:["energy","comfort"],      desc:"오늘은 조금 특별한 기분을 내고 싶다면 이걸로!" },
+      { name:"초밥",       en:"Sushi",           emoji:"🍣", tags:["담백함","일식"],   cal:500, protein:25, best:["light","recovery"],      desc:"신선한 한 점으로 입안이 화사해지는 순간." },
+      { name:"라멘",       en:"Ramen",           emoji:"🍜", tags:["든든함","일식"],   cal:550, protein:22, best:["comfort","energy"],      desc:"따끈한 국물이 마음까지 녹여주는 한 그릇." },
+      { name:"쌀국수",     en:"Pho",             emoji:"🍲", tags:["시원함","이색"],   cal:420, protein:20, best:["light","recovery"],      desc:"깔끔한 국물이 온몸을 리셋해줘요." },
+      { name:"마라탕",     en:"Mala Tang",       emoji:"🌶️", tags:["얼큰함","중식"],   cal:650, protein:25, best:["spicy","energy"],        desc:"얼얼한 자극이 필요한 날의 정답이죠." },
+      { name:"짜장면",     en:"Jjajangmyeon",    emoji:"🍜", tags:["든든함","중식"],   cal:650, protein:18, best:["comfort","energy"],      desc:"비 오는 날엔 왠지 당기는 클래식 메뉴." },
+      { name:"탕수육",     en:"Tangsuyuk",       emoji:"🍤", tags:["달콤함","중식"],   cal:850, protein:25, best:["party","energy"],        desc:"부먹이든 찍먹이든, 오늘은 기분 내는 날!" },
+      { name:"냉면",       en:"Naengmyeon",      emoji:"🍜", tags:["시원함","한식"],   cal:500, protein:20, best:["light"],                 desc:"더위에 지쳤을 때의 완벽한 해답." },
+      { name:"떡볶이",     en:"Tteokbokki",      emoji:"🌶️", tags:["매콤함","분식"],   cal:480, protein:10, best:["spicy","comfort"],       desc:"스트레스 받은 날, 매운맛으로 리셋해요." },
+      { name:"김밥",       en:"Gimbap",          emoji:"🍙", tags:["간편함","분식"],   cal:400, protein:12, best:["light"],                 desc:"간편한데 꽉 찬 만족, 국민 도시락!" },
+      { name:"부대찌개",   en:"Budae Stew",      emoji:"🍲", tags:["든든함","한식"],   cal:750, protein:30, best:["party","comfort","spicy"],desc:"여럿이 둘러앉아 나눠 먹는 맛이 최고." },
+      { name:"갈비탕",     en:"Galbitang",       emoji:"🍖", tags:["담백함","한식"],   cal:550, protein:35, best:["recovery","comfort"],    desc:"깊은 국물로 몸보신하는 하루를 보내요." },
+      { name:"카레라이스", en:"Curry Rice",      emoji:"🍛", tags:["든든함","이색"],   cal:620, protein:18, best:["comfort","energy"],      desc:"진한 향과 포근한 맛, 집밥 느낌 가득!" },
+      { name:"돈까스",     en:"Tonkatsu",        emoji:"🍱", tags:["든든함","일식"],   cal:780, protein:30, best:["energy","recovery"],     desc:"바삭한 한 입으로 기분까지 바삭하게." },
+      { name:"오므라이스", en:"Omurice",         emoji:"🍳", tags:["달콤함","양식"],   cal:680, protein:18, best:["comfort"],               desc:"노란 이불을 덮은 귀여운 한 그릇!" },
+      { name:"우동",       en:"Udon",            emoji:"🍜", tags:["담백함","일식"],   cal:450, protein:15, best:["light","comfort"],       desc:"면 한 줄기가 이렇게 쫄깃할 수 있다니." },
+      { name:"샐러드볼",   en:"Salad Bowl",      emoji:"🥗", tags:["건강함","가벼움"], cal:350, protein:20, best:["light","recovery"],      desc:"가볍게, 그리고 상쾌하게!" },
+      { name:"닭갈비",     en:"Dakgalbi",        emoji:"🍗", tags:["매콤함","한식"],   cal:680, protein:35, best:["spicy","party","recovery"],desc:"불판 위에서 쫀쫀하게 익어가는 행복." },
+      { name:"순댓국",     en:"Sundae-guk",      emoji:"🍲", tags:["든든함","한식"],   cal:500, protein:25, best:["recovery","comfort"],    desc:"뜨끈한 국물 한 그릇이면 해장 끝!" },
+    ];
+
+    // 컨디션 옵션
+    const CONDITIONS = [
+      { key:"any",      label:"🎲 아무거나",    line:"그냥 맛있는 걸로 골라줄게!" },
+      { key:"energy",   label:"🔋 에너지 충전",  line:"힘 좀 내야 하는 날이지? 든든한 걸로 간다!" },
+      { key:"recovery", label:"💪 근육 회복",    line:"오 운동 열심히 했구나! 단백질 챙겨줄게." },
+      { key:"light",    label:"🥗 가볍게",       line:"부담스럽지 않은 걸로 골라볼게." },
+      { key:"comfort",  label:"🫂 위로 필요",    line:"힘든 하루였구나. 따뜻한 거 먹자." },
+      { key:"party",    label:"🎉 회식/모임",    line:"오늘은 같이 먹는 날! 푸짐한 걸로 간다." },
+      { key:"spicy",    label:"🌶️ 매운 게 땡겨", line:"스트레스 풀어야지! 얼큰한 걸로." },
+    ];
+
+    // 칼로리당 운동 소모율 (70kg 기준, kcal/hr)
+    const EX = { weight: 350, run: 650, walk: 250 };
+
+    // 태그 색상
+    const TAG_COLORS = {
+      "한식":"bg-rose-50 text-rose-700 border-rose-100", "일식":"bg-sky-50 text-sky-700 border-sky-100",
+      "중식":"bg-amber-50 text-amber-700 border-amber-100","양식":"bg-violet-50 text-violet-700 border-violet-100",
+      "분식":"bg-orange-50 text-orange-700 border-orange-100","이색":"bg-emerald-50 text-emerald-700 border-emerald-100",
+      "치맥":"bg-yellow-50 text-yellow-700 border-yellow-100",
+    };
+    const DEFAULT_TAG = "bg-slate-50 text-slate-600 border-slate-100";
+
+    const state = { count:0, current:null, lastIndex:-1, isLoading:false, condition:"any" };
+    const $ = (id) => document.getElementById(id);
+    const pickRandom = (arr) => arr[Math.floor(Math.random()*arr.length)];
+    const formatMin = (m) => m < 60 ? `${m}분` : (m%60===0 ? `${Math.floor(m/60)}시간` : `${Math.floor(m/60)}시간 ${m%60}분`);
+
+    // ===== 컨디션 칩 렌더 =====
+    function renderChips() {
+      const wrap = $("conditionChips");
+      wrap.innerHTML = "";
+      CONDITIONS.forEach(c => {
+        const b = document.createElement("button");
+        b.className = "chip" + (state.condition === c.key ? " active" : "");
+        b.textContent = c.label;
+        b.onclick = () => {
+          state.condition = c.key;
+          renderChips();
+          if (!state.current) setBubble(c.line);
+        };
+        wrap.appendChild(b);
+      });
+    }
+
+    function setBubble(text, typing=false) {
+      const el = $("bubbleText");
+      if (typing) el.innerHTML = `<span class="typing"><span></span><span></span><span></span></span>`;
+      else el.textContent = text;
+      const b = $("bubble");
+      b.classList.remove("bubble-in"); void b.offsetWidth; b.classList.add("bubble-in");
+    }
+
+    function setRobotState(mode) {
+      const r = $("robot");
+      r.classList.remove("is-thinking","is-happy");
+      $("orbitWrap").classList.add("hidden");
+      const mouth = $("mouth");
+      if (mode === "thinking") { r.classList.add("is-thinking"); $("orbitWrap").classList.remove("hidden"); mouth.setAttribute("d","M 52 88 L 68 88"); }
+      else if (mode === "happy") { r.classList.add("is-happy"); mouth.setAttribute("d","M 46 84 Q 60 96 74 84"); }
+      else mouth.setAttribute("d","M 50 86 Q 60 92 70 86");
+    }
+
+    function renderTags(tags) {
+      const box = $("resultTags"); box.innerHTML = "";
+      tags.forEach(t => {
+        const cls = TAG_COLORS[t] || DEFAULT_TAG;
+        const s = document.createElement("span");
+        s.className = `px-2 py-0.5 rounded-md text-[11px] font-semibold border ${cls}`;
+        s.textContent = "#" + t;
+        box.appendChild(s);
+      });
+    }
+
+    // 트레이너 판단 로직
+    function getVerdict(menu, cond) {
+      const match = menu.best.includes(cond);
+      if (cond === "any") {
+        if (menu.cal >= 800) return { icon:"⚖️", text:`든든한 ${menu.cal}kcal! 먹고 나서 꼭 좀 움직여줘.`, tone:"ok" };
+        if (menu.cal <= 450) return { icon:"✅", text:`가볍고 균형잡힌 선택이야. 굿!`, tone:"good" };
+        return { icon:"👌", text:`적당한 한 끼! 맛있게 먹자.`, tone:"ok" };
+      }
+      if (match) {
+        const msgs = {
+          energy:   `딱이야! ${menu.cal}kcal면 오후 에너지 충전 완료 🔋`,
+          recovery: `단백질 ${menu.protein}g! 운동 후 회복식으로 완벽해 💪`,
+          light:    `가볍고 부담 없어. ${menu.cal}kcal, 아주 좋아!`,
+          comfort:  `오늘 같은 날엔 이게 진리지. 따뜻하게 데워줘 🫂`,
+          party:    `같이 먹으면 두 배 맛있지! 오늘은 즐겨 🎉`,
+          spicy:    `매운 맛으로 스트레스 훅- 날려버리자 🌶️`,
+        };
+        return { icon:"🔥", text: msgs[cond], tone:"great" };
+      }
+      // 불일치 케이스
+      if (cond === "light" && menu.cal > 700)
+        return { icon:"⚠️", text:`가볍게 가기엔 ${menu.cal}kcal는 좀 무거워. 반만 먹거나 다시 뽑아볼까?`, tone:"warn" };
+      if (cond === "recovery" && menu.protein < 18)
+        return { icon:"⚠️", text:`단백질이 ${menu.protein}g뿐이야. 회복엔 살짝 부족해.`, tone:"warn" };
+      if (cond === "energy" && menu.cal < 450)
+        return { icon:"⚠️", text:`에너지 충전엔 ${menu.cal}kcal는 좀 가벼워. 사이드 추가 어때?`, tone:"warn" };
+      return { icon:"👌", text:`딱 맞진 않지만 가끔은 이런 것도 괜찮지!`, tone:"ok" };
+    }
+
+    function renderVerdict(v) {
+      const box = $("verdict");
+      box.className = "mt-4 flex items-start gap-3 p-3.5 rounded-2xl text-sm verdict-" + v.tone;
+      $("verdictIcon").textContent = v.icon;
+      $("verdictText").textContent = v.text;
+    }
+
+    function buildNaverMapUrl(menuName) {
+      return `https://map.naver.com/p/search/${encodeURIComponent(menuName + " 맛집")}`;
+    }
+
+    function renderResult(menu, idx) {
+      $("resultEmoji").textContent = menu.emoji;
+      $("resultName").textContent = menu.name;
+      $("resultNameEn").textContent = menu.en || "";
+      $("resultDesc").textContent = menu.desc;
+      $("menuNo").textContent = String(idx + 1).padStart(2, "0");
+      $("mapQuery").textContent = menu.name;
+      $("mapBtn").href = buildNaverMapUrl(menu.name);
+      $("resultCal").textContent = menu.cal;
+      $("resultProtein").textContent = menu.protein;
+      renderTags(menu.tags);
+
+      // 칼로리 바 — 1200kcal를 100%로
+      const pct = Math.min(100, Math.round((menu.cal / 1200) * 100));
+      const fill = $("calFill");
+      fill.style.width = pct + "%";
+      fill.classList.remove("bar-grow"); void fill.offsetWidth; fill.classList.add("bar-grow");
+
+      // 운동 시간
+      $("burnWeight").textContent = formatMin(Math.round(menu.cal / EX.weight * 60));
+      $("burnRun").textContent    = formatMin(Math.round(menu.cal / EX.run    * 60));
+      $("burnWalk").textContent   = formatMin(Math.round(menu.cal / EX.walk   * 60));
+
+      // 트레이너 코멘트
+      renderVerdict(getVerdict(menu, state.condition));
+
+      // 결과 이모지 팝 & 섹션 등장
+      const e = $("resultEmoji"); e.classList.remove("pop"); void e.offsetWidth; e.classList.add("pop");
+      const s = $("resultSection");
+      s.classList.remove("hidden");
+      s.classList.remove("fade-in-up"); void s.offsetWidth; s.classList.add("fade-in-up");
+    }
+
+    function showToast(msg) {
+      const t = $("toast"); t.textContent = msg;
+      t.classList.remove("opacity-0","translate-y-2");
+      t.classList.add("opacity-100","translate-y-0");
+      setTimeout(() => { t.classList.remove("opacity-100","translate-y-0"); t.classList.add("opacity-0","translate-y-2"); }, 1800);
+    }
+
+    async function handlePick() {
+      if (state.isLoading) return;
+      state.isLoading = true;
+
+      setRobotState("thinking");
+      setBubble("", true);
+      $("pickBtnText").innerHTML = `<span class="flex items-center justify-center gap-2"><span>🤖</span><span>고민하는 중...</span></span>`;
+      $("pickBtn").disabled = true;
+      $("actions").classList.add("hidden");
+
+      // 컨디션에 맞는 풀에서 뽑기
+      const pool = state.condition === "any"
+        ? MENUS
+        : MENUS.filter(m => m.best.includes(state.condition));
+      const source = pool.length ? pool : MENUS;
+
+      let menu, idx;
+      do {
+        menu = pickRandom(source);
+        idx = MENUS.indexOf(menu);
+      } while (idx === state.lastIndex && source.length > 1);
+
+      await new Promise(r => setTimeout(r, 900 + Math.random() * 400));
+
+      state.current = menu;
+      state.lastIndex = idx;
+      state.count += 1;
+      $("pickCount").textContent = state.count;
+
+      renderResult(menu, idx);
+      setRobotState("happy");
+      setBubble(getVerdict(menu, state.condition).text.split(".")[0] + ".");
+
+      $("pickBtnText").innerHTML = `<span class="flex items-center justify-center gap-2"><span>✨</span><span>다시 추천받기</span></span>`;
+      $("pickBtn").disabled = false;
+      $("actions").classList.remove("hidden");
+      state.isLoading = false;
+
+      requestAnimationFrame(() => $("resultSection").scrollIntoView({ behavior:"smooth", block:"nearest" }));
+    }
+
+    async function handleShare() {
+      if (!state.current) return;
+      const m = state.current;
+      const mapUrl = buildNaverMapUrl(m.name);
+      const burn = `🏋️ ${formatMin(Math.round(m.cal/EX.weight*60))} · 🏃 ${formatMin(Math.round(m.cal/EX.run*60))} · 🚶 ${formatMin(Math.round(m.cal/EX.walk*60))}`;
+      const text = `🤖 AI PT쌤 추천 메뉴\n\n${m.emoji} ${m.name} (${m.en})\n약 ${m.cal}kcal · 단백질 ${m.protein}g\n\n🔥 태우려면: ${burn}\n📍 주변 맛집: ${mapUrl}`;
+      if (navigator.share) { try { await navigator.share({ title:"오늘 뭐 먹지?", text, url: mapUrl }); return; } catch {} }
+      try { await navigator.clipboard.writeText(text); showToast("복사되었어요 ✨"); } catch { showToast("공유에 실패했어요 😢"); }
+    }
+
+    $("pickBtn").addEventListener("click", handlePick);
+    $("againBtn").addEventListener("click", handlePick);
+    $("shareBtn").addEventListener("click", handleShare);
+    window.addEventListener("keydown", (e) => {
+      if ((e.key === " " || e.key === "Enter") && document.activeElement === document.body) { e.preventDefault(); handlePick(); }
+    });
+
+    // 초기화
+    renderChips();
+    setBubble(pickRandom(["안녕! 오늘 컨디션은 어때? 🍽️","뭐 먹을지 골라줄게, 컨디션부터 알려줘 💪","오늘도 한 끼, 제대로 챙겨보자!"]));
+  </script>
+</body>
+</html>

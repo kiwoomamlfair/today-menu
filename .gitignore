@@ -1,0 +1,12 @@
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor / Tooling
+.claude/
+.vscode/
+.idea/
+*.log
+
+# Vercel
+.vercel/
